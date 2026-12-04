@@ -270,6 +270,16 @@ DeepSeek's or GLM's thinking. Hits are hit@3/5/10 out of 20.
   five long requests and stayed slow until restarted; relaunched with
   `--cache-ram 0 --ctx-checkpoints 0` it held ~90 tok/s for the last eight
   days.
+- `prepared-v23-qwen4-35b-low` — prompt v23 (rows in the model's own order,
+  not the checklist's; the app now refuses a catalog-order reply) on the
+  same model and setup, one run on the relaunched server: 10/12/14, mean /
+  median rank 6.2 / 2, 45/100 never-eaten top-5 slots, too-soon days 1
+  (Thai Nakorn #4 on `2026-10-20`), catalog-order days 0 against v22's 2.
+  `2026-10-13`, catalog order and #35 under v22, has Thai Nakorn #2. Against
+  v22 it is one hit down at 3 and 5, two at 10, and 1.2 places behind on
+  mean rank, at about the edge of one run's noise: the deep misses moved
+  (`2026-10-10` #2 → #21, `2026-10-16` #13 → #31). ~10.3k tokens and ~2
+  minutes a day at ~85 tok/s; the server held its speed for all 20.
 - `.part1.log` / `.part2.log` — a run made in two halves, the second with
   `--resume`.
 

@@ -93,7 +93,7 @@ export function localModelConfig(): {
  * Not part of the input hash: that covers the prompt text itself
  * (`lib/prepared-notes.ts`).
  */
-export const PREPARED_PROMPT_VERSION = "22";
+export const PREPARED_PROMPT_VERSION = "23";
 
 /** Who the model helps and for when. */
 const OPENING =
@@ -126,18 +126,21 @@ const TWO_THINGS =
   "is the last thing you write, every time.";
 
 /**
- * What the ranking is — every candidate, once, ticked off against the
- * message's checklist.
+ * What the ranking is — every candidate, once, in the model's own order,
+ * checked against the message's checklist. v23: told to tick each code off
+ * as it placed it, qwen4-35b ranked while thinking and then wrote its rows
+ * in the checklist's code order on two days in twenty (`inCatalogOrder`).
  */
 const RANKING_PARAGRAPH =
   "First, the ranking: every candidate Option, best fit for this evening " +
   "first. Every candidate must appear exactly once, including an Option " +
   "with no Log history at all. The message ends with the count and the " +
   "full list of candidate codes: the ranking has exactly that many " +
-  "rows, one per code on the list. Tick each code off as you place " +
-  "it, so none is left out — Options with little or no history are the " +
-  "easiest to forget, and they matter as much as the top. An Option you " +
-  "mean to put last is still a row: write it.";
+  "rows, one per code on the list. The list is in code order, not a " +
+  "ranking: write your rows in your own order, best first, and use the " +
+  "list only to check that none is left out — Options with little or no " +
+  "history are the easiest to forget, and they matter as much as the " +
+  "top. An Option you mean to put last is still a row: write it.";
 
 /** How long each row's rationale runs. */
 const RATIONALE_LENGTH =
@@ -322,6 +325,42 @@ const dispatcher = new Agent({
  */
 export const MIN_RANKED_SHARE = 0.9;
 
+/**
+ * The fewest rows a ranking needs before code order marks it as the Catalog
+ * rather than a ranking. A genuine ranking of a few Options can easily fall
+ * in code order; one of ten in code order by chance is about one in 3.6
+ * million (1/10!), and a whole-Catalog note runs to ~37 rows. Ten is also the
+ * bar the backtest flagged by before the check moved here, so older run
+ * files read the same.
+ */
+const MIN_CATALOG_ORDER_ROWS = 10;
+
+/**
+ * Whether a ranking is the Catalog in code order — every row's Option code
+ * after the one above it, A, B, C…, over at least
+ * `MIN_CATALOG_ORDER_ROWS` rows. Codes left out don't matter, so a list with
+ * a row or two missing still counts. It is what a model writes when it
+ * copies the candidate checklist's order instead of its own (qwen4-35b, two
+ * of twenty backtest days on prompt v22): the brief can be right above a
+ * list that is only the alphabet. `prepare` refuses such a reply; the
+ * backtest flags it as `catalogOrder` and still scores it. A row whose
+ * Option has no code is not the checklist, so it makes this false.
+ */
+export function inCatalogOrder(
+  ranking: readonly Pick<AiRankingRow, "id">[],
+  idByCode: ReadonlyMap<string, string>,
+): boolean {
+  if (ranking.length < MIN_CATALOG_ORDER_ROWS) return false;
+  const codeById = new Map([...idByCode].map(([code, id]) => [id, code]));
+  let previous = -1;
+  for (const { id } of ranking) {
+    const code = codeById.get(id);
+    if (code === undefined || codeIndex(code) <= previous) return false;
+    previous = codeIndex(code);
+  }
+  return true;
+}
+
 /** The token counts a completion reports. */
 type Usage = { prompt_tokens?: number; completion_tokens?: number };
 
@@ -404,7 +443,7 @@ function logPrepareCall(fields: {
   outcome: string;
   /**
    * Ranking rows read from the answer — on the fallback path, the rows of a
-   * ranking refused as too thin, else `0`.
+   * ranking refused as too thin or as code order, else `0`.
    */
   rowCount: number;
   inputTokens?: number;
@@ -420,12 +459,15 @@ function logPrepareCall(fields: {
  * mostly ones with little history; the system prompt is fixed, so it can't
  * carry the day's count itself. Without the brief counted as a line, the
  * first v10 replies wrote all 35 rows and stopped — the checklist read as
- * the whole job.
+ * the whole job. The list is in code order and says it is not the order to
+ * write in (v23); it is not shuffled, since a model copying a shuffled list
+ * would write a random order no check could tell from a ranking.
  */
 function candidateChecklist(idByCode: ReadonlyMap<string, string>): string {
   const codes = [...idByCode.keys()].sort((a, b) => codeIndex(a) - codeIndex(b));
   return (
-    `Rank all ${codes.length} candidates: ${codes.join(", ")}. ` +
+    `Rank all ${codes.length} candidates, best first, in your order, not this list's: ` +
+    `${codes.join(", ")}. ` +
     `Then line ${codes.length + 1}, the last: ${BRIEF_ROW}.`
   );
 }
@@ -521,9 +563,14 @@ export function createPreparedNoteClient(config: {
             reply.content !== null && reply.finishReason === "stop"
               ? parsePreparedReply(reply.content, { idByCode })
               : null;
+          // A thin ranking, or one that is only the Catalog in code order,
+          // is refused like an unreadable one: the last good note stays.
           if (note !== null) {
             rowCount = note.ranking.length;
-            if (rowCount / idByCode.size >= MIN_RANKED_SHARE) {
+            if (
+              rowCount / idByCode.size >= MIN_RANKED_SHARE &&
+              !inCatalogOrder(note.ranking, idByCode)
+            ) {
               result = { ok: true, note };
             }
           }

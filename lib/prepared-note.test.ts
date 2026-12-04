@@ -11,6 +11,7 @@ import {
   buildPreparedSystemPrompt,
   buildPreparedUserMessage,
   createPreparedNoteClient,
+  inCatalogOrder,
   parsePreparedReply,
   preparedNotesEnabled,
 } from "./prepared-note";
@@ -315,6 +316,46 @@ describe("parsePreparedReply", () => {
   });
 });
 
+describe("inCatalogOrder", () => {
+  /** `count` candidates coded A, B, C…, each Option's id `option-<code>`. */
+  const codesFor = (count: number) =>
+    new Map(Array.from({ length: count }, (_, at) => [optionCode(at), `option-${optionCode(at)}`]));
+  /** Rows naming the candidates at these Catalog positions, in this order. */
+  const rowsAt = (positions: number[]) =>
+    positions.map((at) => ({ id: `option-${optionCode(at)}`, reason: "Fits." }));
+  const upTo = (count: number) => Array.from({ length: count }, (_, at) => at);
+
+  it("is true for a whole ranking written in code order", () => {
+    expect(inCatalogOrder(rowsAt(upTo(37)), codesFor(37))).toBe(true);
+  });
+
+  it("orders two-letter codes by Catalog position, Z before AA", () => {
+    // A string sort would put AA before B; the Catalog puts it after Z.
+    expect(inCatalogOrder(rowsAt([0, 1, 25, 26, 27, 28, 29, 30, 31, 32]), codesFor(33))).toBe(true);
+  });
+
+  it("is still true with a row or two left out, the rest in code order", () => {
+    expect(inCatalogOrder(rowsAt(upTo(37).filter((at) => at !== 4 && at !== 20)), codesFor(37))).toBe(true);
+  });
+
+  it("is false for a real ranking, even one that agrees with code order but for one swap", () => {
+    const swapped = upTo(37);
+    [swapped[30], swapped[31]] = [swapped[31], swapped[30]];
+    expect(inCatalogOrder(rowsAt(swapped), codesFor(37))).toBe(false);
+    expect(inCatalogOrder(rowsAt(upTo(37).reverse()), codesFor(37))).toBe(false);
+  });
+
+  it("is false for a short ranking in code order, which a real one can be; true from ten rows", () => {
+    expect(inCatalogOrder(rowsAt(upTo(9)), codesFor(9))).toBe(false);
+    expect(inCatalogOrder(rowsAt(upTo(10)), codesFor(10))).toBe(true);
+  });
+
+  it("is false for a row whose Option has no code", () => {
+    const rows = [...rowsAt(upTo(12)), { id: "not-a-candidate", reason: "Fits." }];
+    expect(inCatalogOrder(rows, codesFor(12))).toBe(false);
+  });
+});
+
 describe("the production Prepared prompt", () => {
   // A stored note's input hash covers both texts (`lib/prepared-notes.ts`):
   // a changed byte makes every unfrozen note out of date. A deliberate change
@@ -346,6 +387,16 @@ describe("buildPreparedSystemPrompt", () => {
     expect(prompt).toContain("<code>|<rationale>");
     expect(prompt).toContain(`The last line of the reply is the brief, in the same shape: ${BRIEF_ROW}`);
     expect(prompt).toContain("Every candidate must appear exactly once");
+  });
+
+  it("asks for the rows in its own rank order, the checklist only a check that none is left out", () => {
+    // v23: qwen4-35b ranked while thinking, then wrote its rows in the
+    // checklist's code order, ticking each code off as it went.
+    expect(prompt).toContain(
+      "The list is in code order, not a ranking: write your rows in your own order, best first, " +
+        "and use the list only to check that none is left out",
+    );
+    expect(prompt).not.toContain("Tick each code off");
   });
 
   it("names the code positively, with no mention of rank positions or numbers", () => {
@@ -524,7 +575,8 @@ describe("createPreparedNoteClient().prepare", () => {
     expect(userMessage.startsWith(JSON.stringify(leanSnapshot(snapshot)))).toBe(true);
     expect(
       userMessage.endsWith(
-        `Rank all 3 candidates: A, E, AB. Then line 4, the last: ${BRIEF_ROW}.`,
+        `Rank all 3 candidates, best first, in your order, not this list's: A, E, AB. ` +
+          `Then line 4, the last: ${BRIEF_ROW}.`,
       ),
     ).toBe(true);
   });
@@ -724,7 +776,7 @@ describe("createPreparedNoteClient().prepare", () => {
     };
   }
 
-  /** A reply ranking the first `rows` candidates. */
+  /** A reply ranking the first `rows` candidates, in code order: A, B, C…. */
   const rankingOf = (rows: number) =>
     Array.from({ length: rows }, (_, at) => `${optionCode(at)}|Fits.`)
       .concat("brief|A quiet Thursday.")
@@ -748,6 +800,43 @@ describe("createPreparedNoteClient().prepare", () => {
     const result = await client().prepare(candidates(10));
 
     expect(result.ok && result.note.ranking).toHaveLength(9);
+  });
+
+  it("refuses a whole ranking written in code order, logging how many rows it had", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    stubFetch(async () => streamResponse(completion(rankingOf(12))));
+
+    expect(await client().prepare(candidates(12))).toEqual({ ok: false });
+    expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+      outcome: "fallback",
+      rowCount: 12,
+    });
+  });
+
+  it("keeps a short ranking that happens to be in code order", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    stubFetch(async () => streamResponse(completion(rankingOf(5))));
+
+    const result = await client().prepare(candidates(5));
+
+    expect(result.ok && result.note.ranking).toHaveLength(5);
+  });
+
+  it("hands a refused code-order reply to onReply whole, so the backtest can still score it", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    stubFetch(async () => streamResponse(completion(rankingOf(12))));
+    const onReply = vi.fn();
+
+    const result = await createPreparedNoteClient({
+      baseUrl: "http://strata.local/v1",
+      model: "qwen3.8-flash",
+      onReply,
+    }).prepare(candidates(12));
+
+    expect(result).toEqual({ ok: false });
+    expect(onReply).toHaveBeenCalledWith(
+      expect.objectContaining({ content: rankingOf(12), finishReason: "stop" }),
+    );
   });
 
   it("logs one line for a failed call too, with no rows and no usage when there was no response", async () => {

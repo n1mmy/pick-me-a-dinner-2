@@ -10,7 +10,7 @@
  * daysSinceLast and recent gaps, any Option Rejected that day as too soon
  * that sat in the top 5, top-5 slots spent on Options never eaten in the
  * window, empty top-10 reasons, and a ranking written in Option-code
- * order (rank positions where codes belong). A Prepared note's brief is
+ * order (`inCatalogOrder`, which the app refuses). A Prepared note's brief is
  * recorded for reading, not scored: a prompt change is judged by reading days.
  *
  * Two runs' `--json` files are compared by `scripts/backtest-compare.ts`.
@@ -41,9 +41,9 @@ import {
   weekdayFromSqlDate,
   weekdayName,
 } from "../lib/local-day";
+import { inCatalogOrder } from "../lib/prepared-note";
 import {
   type BuiltSnapshot,
-  codeIndex,
   snapshotForDay,
   type SnapshotModelOption,
 } from "../lib/snapshot";
@@ -102,9 +102,10 @@ export type DayRecord = {
   /** Top-10 rows with an empty reason. */
   emptyTop10: number;
   /**
-   * The whole ranking came out in Option-code order: the model wrote its rank
-   * positions where the codes belong, and the "ranking" is the Catalog. With
-   * letter codes such a row resolves to nothing (ADR-0013); kept as a sentinel.
+   * The whole ranking came out in Option-code order, so the "ranking" is the
+   * Catalog: `inCatalogOrder`, the definition `prepare` refuses by (ADR-0013).
+   * Through v13 it was rank positions written where the codes belong; since,
+   * the candidate checklist's order copied into the rows. Still scored.
    */
   catalogOrder: boolean;
   brief?: string;
@@ -217,11 +218,6 @@ export function scoreDay(
         : {}),
     }));
 
-  const codeById = new Map([...idByCode].map(([code, id]) => [id, code]));
-  const positions = generation.ranking.map((row) => codeIndex(codeById.get(row.id) ?? ""));
-  const catalogOrder =
-    positions.length >= 10 && positions.every((n, i) => i === 0 || n > positions[i - 1]);
-
   const record: DayRecord = {
     day: truth.day,
     weekday: weekdayName(truth.day),
@@ -237,7 +233,7 @@ export function scoreDay(
     pickTiming,
     tooSoonMisses,
     emptyTop10: top10.filter((row) => row.reason.trim() === "").length,
-    catalogOrder,
+    catalogOrder: inCatalogOrder(generation.ranking, idByCode),
     ranking,
     latencyMs: generation.latencyMs,
     outputTokens: generation.outputTokens,

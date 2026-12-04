@@ -258,8 +258,9 @@ async function main(): Promise<void> {
             },
           }).prepare(built),
         );
-        // A whole reply the app refuses — a skipped brief, a thin ranking —
-        // still scores here: the aggregate counts the skipped briefs.
+        // A whole reply the app refuses — a skipped brief, a thin ranking, a
+        // ranking in code order — still scores here: the aggregate counts the
+        // skipped briefs and the catalog-order days.
         const lenient =
           !result.ok && reply?.content && reply.finishReason === "stop"
             ? parsePreparedReply(reply.content, built, { requireBrief: false })
