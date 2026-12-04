@@ -240,6 +240,36 @@ DeepSeek's or GLM's thinking. Hits are hit@3/5/10 out of 20.
   hit@10, mean rank and never-eaten slots. v22's fix (a condition read at
   its newest word) is a case these 20 days do not exercise, so the run
   checks nothing broke; the Fireworks gains above are the models.
+- `prepared-v22-qwen3.8-abliterated-low` — the same again on the model the
+  llama.cpp box served on 2026-11-17 (`qwen3.8`, loading
+  Huihui-Qwen3.8-27B-abliterated UD-DW-Q4_K_M), at low with a 40k budget,
+  with traces, in two `--resume` parts: 8/11/15, mean / median rank
+  6.5 / 5, 57/100 never-eaten top-5 slots, too-soon days 1 (Thai Nakorn #5
+  on `2026-10-20`), ~275s and ~9.6k tokens a day (200–560s). Level with
+  `prepared-v22-qwen3.8-low` at hit@3, ahead by 2 at hit@5 and 1 at hit@10,
+  half a place better on mean rank. Hits and mean rank sit inside the v21
+  repeats' range, so the model swap is within noise; never-eaten slots stay
+  above it (42–51), as in the earlier v22 run. No day unavailable or
+  briefless. The deep misses are long
+  gaps (Mollie Stone's #24, Local Kitchens #26, West Coast Cafe #12) and two
+  Picks early in their rhythm (Ninja Sushi `2026-10-18`, Leftovers
+  `2026-10-21`, both #16).
+- `prepared-v22-qwen4-35b-low` — the same on the model the box served from
+  2026-12-04, `qwen4-35b` (unsloth Qwen4-35B-A3B UD-Q4_K_M, MoE, 65k
+  context), at low with a 40k budget, with traces, in four `--resume`
+  parts (`.log`, `.part2` … `.part4.log`; three server restarts cut a day
+  each, retried): 11/13/16, mean / median rank 5.0 / 2, 50/100 never-eaten
+  top-5 slots, too-soon days 1 (Quiche #1 on `2026-10-11`, Rejected that
+  day as too soon). Above the v21 Qwen 3.8 repeats at hit@3 (7–9) and hit@5
+  (9–12), inside at hit@10 and never-eaten slots, better on mean rank
+  (5.5–6.6); level with the Fireworks Qwen 3.8 2.4T and Max runs above.
+  Two days came back in catalog order, the Options listed alphabetically
+  (`2026-10-12` #19, `2026-10-13` #35), scored as misses; no Qwen 3.8 run
+  did that. ~12.3k tokens a day; ~90 tok/s, 1.5–3 minutes a day, on a
+  healthy server. The llama.cpp server slowed to 16–40 tok/s after four or
+  five long requests and stayed slow until restarted; relaunched with
+  `--cache-ram 0 --ctx-checkpoints 0` it held ~90 tok/s for the last eight
+  days.
 - `.part1.log` / `.part2.log` — a run made in two halves, the second with
   `--resume`.
 
