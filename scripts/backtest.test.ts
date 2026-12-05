@@ -201,6 +201,27 @@ describe("scoreDay", () => {
     });
   });
 
+  it("flags a ranking in code order as the app defines it, and still scores the day", () => {
+    const names = ["Aji Ichi", "Banh Mi", "Curry", "Dal", "Empanadas", "Falafel", "Gyoza", "Hummus", "Injera", "Jollof", "Kebab", "Laksa"];
+    const twelve = buildSnapshot({
+      options: names.map((name) => option(name, name)),
+      logEntries: [{ optionId: "Kebab", eatenOn: DAY, note: null }],
+      rejections: [],
+      asOf: DAY,
+      query: "",
+      backtest: true,
+    });
+    const day = { ...truth, picks: [{ optionId: "Kebab", name: "Kebab" }], rejections: [] };
+    const rows = names.map((id) => ({ id, reason: "Fits." }));
+
+    const alphabetical = scoreDay(day, twelve, { ok: true, ranking: rows });
+    expect(alphabetical).toMatchObject({ catalogOrder: true, scorable: true, bestRank: 11 });
+    expect(summarize([alphabetical]).catalogOrderDays).toBe(1);
+
+    const ranked = scoreDay(day, twelve, { ok: true, ranking: [rows[10], ...rows.slice(0, 10), rows[11]] });
+    expect(ranked).toMatchObject({ catalogOrder: false, bestRank: 1 });
+  });
+
   it("counts never-eaten top-5 slots on scored days only", () => {
     const archived = scoreDay(
       { ...truth, picks: [{ optionId: "gone", name: "Gone" }] },

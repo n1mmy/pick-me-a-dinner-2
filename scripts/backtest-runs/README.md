@@ -240,6 +240,73 @@ DeepSeek's or GLM's thinking. Hits are hit@3/5/10 out of 20.
   hit@10, mean rank and never-eaten slots. v22's fix (a condition read at
   its newest word) is a case these 20 days do not exercise, so the run
   checks nothing broke; the Fireworks gains above are the models.
+- `prepared-v22-qwen3.8-abliterated-low` — the same again on the model the
+  llama.cpp box served on 2026-11-17 (`qwen3.8`, loading
+  Huihui-Qwen3.8-27B-abliterated UD-DW-Q4_K_M), at low with a 40k budget,
+  with traces, in two `--resume` parts: 8/11/15, mean / median rank
+  6.5 / 5, 57/100 never-eaten top-5 slots, too-soon days 1 (Thai Nakorn #5
+  on `2026-10-20`), ~275s and ~9.6k tokens a day (200–560s). Level with
+  `prepared-v22-qwen3.8-low` at hit@3, ahead by 2 at hit@5 and 1 at hit@10,
+  half a place better on mean rank. Hits and mean rank sit inside the v21
+  repeats' range, so the model swap is within noise; never-eaten slots stay
+  above it (42–51), as in the earlier v22 run. No day unavailable or
+  briefless. The deep misses are long
+  gaps (Mollie Stone's #24, Local Kitchens #26, West Coast Cafe #12) and two
+  Picks early in their rhythm (Ninja Sushi `2026-10-18`, Leftovers
+  `2026-10-21`, both #16).
+- `prepared-v22-qwen4-35b-low` — the same on the model the box served from
+  2026-12-04, `qwen4-35b` (unsloth Qwen4-35B-A3B UD-Q4_K_M, MoE, 65k
+  context), at low with a 40k budget, with traces, in four `--resume`
+  parts (`.log`, `.part2` … `.part4.log`; three server restarts cut a day
+  each, retried): 11/13/16, mean / median rank 5.0 / 2, 50/100 never-eaten
+  top-5 slots, too-soon days 1 (Quiche #1 on `2026-10-11`, Rejected that
+  day as too soon). Above the v21 Qwen 3.8 repeats at hit@3 (7–9) and hit@5
+  (9–12), inside at hit@10 and never-eaten slots, better on mean rank
+  (5.5–6.6); level with the Fireworks Qwen 3.8 2.4T and Max runs above.
+  Two days came back in catalog order, the Options listed alphabetically
+  (`2026-10-12` #19, `2026-10-13` #35), scored as misses; no Qwen 3.8 run
+  did that. ~12.3k tokens a day; ~90 tok/s, 1.5–3 minutes a day, on a
+  healthy server. The llama.cpp server slowed to 16–40 tok/s after four or
+  five long requests and stayed slow until restarted; relaunched with
+  `--cache-ram 0 --ctx-checkpoints 0` it held ~90 tok/s for the last eight
+  days.
+- `prepared-v23-qwen4-35b-low` — prompt v23 (rows in the model's own order,
+  not the checklist's; the app now refuses a catalog-order reply) on the
+  same model and setup, one run on the relaunched server: 10/12/14, mean /
+  median rank 6.2 / 2, 45/100 never-eaten top-5 slots, too-soon days 1
+  (Thai Nakorn #4 on `2026-10-20`), catalog-order days 0 against v22's 2.
+  `2026-10-13`, catalog order and #35 under v22, has Thai Nakorn #2. Against
+  v22 it is one hit down at 3 and 5, two at 10, and 1.2 places behind on
+  mean rank, at about the edge of one run's noise: the deep misses moved
+  (`2026-10-10` #2 → #21, `2026-10-16` #13 → #31). ~10.3k tokens and ~2
+  minutes a day at ~85 tok/s; the server held its speed for all 20.
+- `prepared-v23-qwen4-35b-low-run2` — a repeat of it: 9/10/13, mean /
+  median rank 7.2 / 5, 57/100 never-eaten slots, catalog-order days 0.
+  The two v23 runs (`backtest-spread.ts`): 9.5 / 11.0 / 13.5, mean rank
+  6.7 (6.2–7.2), same #1 on 7 of 20 days, tau 0.45. Both sit below the
+  one v22 run at every hit level and on mean rank, by more than they
+  differ from each other; both put `2026-10-10` (#2 under v22) at #20–21
+  and `2026-10-11` (#4) at #15.
+- `prepared-v22-qwen4-35b-low-run2` — a repeat of the v22 run, from the
+  code before v23 (`c12b797`): 11/12/16, mean / median rank 5.4 / 2,
+  46/100 never-eaten slots, catalog-order days 0 (the first run had 2).
+  The v22 pair: 11.0 / 12.5 / 16.0, mean rank 5.2 (5.0–5.4), same #1 on 8
+  of 20, tau 0.44; the v23 pair: 9.5 / 11.0 / 13.5, 6.7 (6.2–7.2). The
+  ranges do not overlap at hit@3, hit@10 or mean rank, so v23's wording
+  costs ranking; `2026-10-10` is #2 and #4 under v22, #20 and #21 under
+  v23. Under v22 the catalog-order slip came on 2 of 40 days.
+- `prepared-v22-qwen4-35b-low-run3` and `prepared-v23-qwen4-35b-low-run3`
+  — a third run of each (2026-12-05, ~89 tok/s throughout): v22 11/14/14,
+  mean / median rank 5.8 / 2, too-soon days 3, catalog-order days 0; v23
+  9/9/11, 8.3 / 8, too-soon days 2, catalog-order days 0. The three of
+  each (`backtest-spread.ts`): v22 11.0 / 13.0 / 15.3, mean rank 5.4
+  (5.0–5.8), same #1 on 8 of 20, tau 0.45; v23 9.3 / 10.3 / 12.7, 7.2
+  (6.2–8.3), same #1 on 7, tau 0.41. The ranges stay apart at hit@3
+  (11–11 against 9–10) and mean rank, and touch at hit@5 (12) and hit@10
+  (14): v23's wording costs about two hits at each level and two places of
+  mean rank. Taking the two catalog-order days out of every run widens the
+  gap. Under v22 the slip came on 2 of 60 days. Prompt v24 restores v22's
+  wording and keeps the app's refusal of a catalog-order reply.
 - `.part1.log` / `.part2.log` — a run made in two halves, the second with
   `--resume`.
 
