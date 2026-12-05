@@ -128,9 +128,9 @@ const TWO_THINGS =
 /**
  * What the ranking is — every candidate, once, ticked off against the
  * message's checklist. Nothing here tells the model not to copy the
- * checklist's code order: saying so (v23) cost ranking quality on
- * qwen4-35b over three runs each, so the guard against a reply written in
- * that order is `prepare`'s refusal (`inCatalogOrder`).
+ * checklist's code order: saying so cost ranking quality, so the guard
+ * against a reply written in that order is `prepare`'s refusal
+ * (`inCatalogOrder`).
  */
 const RANKING_PARAGRAPH =
   "First, the ranking: every candidate Option, best fit for this evening " +
@@ -329,9 +329,7 @@ export const MIN_RANKED_SHARE = 0.9;
  * The fewest rows a ranking needs before code order marks it as the Catalog
  * rather than a ranking. A genuine ranking of a few Options can easily fall
  * in code order; one of ten in code order by chance is about one in 3.6
- * million (1/10!), and a whole-Catalog note runs to ~37 rows. Ten is also the
- * bar the backtest flagged by before the check moved here, so older run
- * files read the same.
+ * million (1/10!), and a whole-Catalog note runs to ~37 rows.
  */
 const MIN_CATALOG_ORDER_ROWS = 10;
 
@@ -340,9 +338,8 @@ const MIN_CATALOG_ORDER_ROWS = 10;
  * after the one above it, A, B, C…, over at least
  * `MIN_CATALOG_ORDER_ROWS` rows. Codes left out don't matter, so a list with
  * a row or two missing still counts. It is what a model writes when it
- * copies the candidate checklist's order instead of its own (qwen4-35b, two
- * of twenty backtest days on prompt v22): the brief can be right above a
- * list that is only the alphabet. `prepare` refuses such a reply; the
+ * copies the candidate checklist's order instead of its own: the brief can
+ * be right above a list that is only the alphabet. `prepare` refuses such a reply; the
  * backtest flags it as `catalogOrder` and still scores it. A row whose
  * Option has no code is not the checklist, so it makes this false.
  */

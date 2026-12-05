@@ -1,5 +1,8 @@
 # Option codes are letters, not integers
 
+_Amended 2026-12-05: the Prepared note refuses a ranking copied out in code
+order._
+
 The snapshot refers to Options by a short label (ADR-0004, ADR-0011) and both
 rankers write one label per row in rank order. With integer labels `1..N`, a
 rank position is always a valid label, so a model that writes its place
@@ -12,7 +15,7 @@ number everywhere the snapshot named one — candidates, Log and Rejection rows,
 the candidate checklist — and both prompts call it the Option's code.
 
 Letter codes don't stop a model copying the codes in checklist order; the
-app refuses that shape (`inCatalogOrder` in `lib/prepared-note.ts`).
+Prepared note refuses that shape (`inCatalogOrder` in `lib/prepared-note.ts`).
 
 ## Considered options
 

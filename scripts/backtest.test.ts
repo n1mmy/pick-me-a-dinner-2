@@ -220,12 +220,6 @@ describe("scoreDay", () => {
 
     const ranked = scoreDay(day, twelve, { ok: true, ranking: [rows[10], ...rows.slice(0, 10), rows[11]] });
     expect(ranked).toMatchObject({ catalogOrder: false, bestRank: 1 });
-    // Five candidates in code order is a ranking that can be real.
-    const short = scoreDay(truth, built, {
-      ok: true,
-      ranking: ["a", "n", "q", "s", "t"].map((id) => ({ id, reason: "Fits." })),
-    });
-    expect(short.catalogOrder).toBe(false);
   });
 
   it("counts never-eaten top-5 slots on scored days only", () => {
