@@ -305,7 +305,8 @@ DeepSeek's or GLM's thinking. Hits are hit@3/5/10 out of 20.
   (11–11 against 9–10) and mean rank, and touch at hit@5 (12) and hit@10
   (14): v23's wording costs about two hits at each level and two places of
   mean rank. Taking the two catalog-order days out of every run widens the
-  gap. Under v22 the slip came on 2 of 60 days.
+  gap. Under v22 the slip came on 2 of 60 days. Prompt v24 restores v22's
+  wording and keeps the app's refusal of a catalog-order reply.
 - `.part1.log` / `.part2.log` — a run made in two halves, the second with
   `--resume`.
 

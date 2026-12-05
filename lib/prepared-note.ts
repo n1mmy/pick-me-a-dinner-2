@@ -93,7 +93,7 @@ export function localModelConfig(): {
  * Not part of the input hash: that covers the prompt text itself
  * (`lib/prepared-notes.ts`).
  */
-export const PREPARED_PROMPT_VERSION = "23";
+export const PREPARED_PROMPT_VERSION = "24";
 
 /** Who the model helps and for when. */
 const OPENING =
@@ -126,21 +126,21 @@ const TWO_THINGS =
   "is the last thing you write, every time.";
 
 /**
- * What the ranking is — every candidate, once, in the model's own order,
- * checked against the message's checklist. v23: told to tick each code off
- * as it placed it, qwen4-35b ranked while thinking and then wrote its rows
- * in the checklist's code order on two days in twenty (`inCatalogOrder`).
+ * What the ranking is — every candidate, once, ticked off against the
+ * message's checklist. Nothing here tells the model not to copy the
+ * checklist's code order: saying so (v23) cost ranking quality on
+ * qwen4-35b over three runs each, so the guard against a reply written in
+ * that order is `prepare`'s refusal (`inCatalogOrder`).
  */
 const RANKING_PARAGRAPH =
   "First, the ranking: every candidate Option, best fit for this evening " +
   "first. Every candidate must appear exactly once, including an Option " +
   "with no Log history at all. The message ends with the count and the " +
   "full list of candidate codes: the ranking has exactly that many " +
-  "rows, one per code on the list. The list is in code order, not a " +
-  "ranking: write your rows in your own order, best first, and use the " +
-  "list only to check that none is left out — Options with little or no " +
-  "history are the easiest to forget, and they matter as much as the " +
-  "top. An Option you mean to put last is still a row: write it.";
+  "rows, one per code on the list. Tick each code off as you place " +
+  "it, so none is left out — Options with little or no history are the " +
+  "easiest to forget, and they matter as much as the top. An Option you " +
+  "mean to put last is still a row: write it.";
 
 /** How long each row's rationale runs. */
 const RATIONALE_LENGTH =
@@ -459,15 +459,15 @@ function logPrepareCall(fields: {
  * mostly ones with little history; the system prompt is fixed, so it can't
  * carry the day's count itself. Without the brief counted as a line, the
  * first v10 replies wrote all 35 rows and stopped — the checklist read as
- * the whole job. The list is in code order and says it is not the order to
- * write in (v23); it is not shuffled, since a model copying a shuffled list
- * would write a random order no check could tell from a ranking.
+ * the whole job. The list is in code order, not shuffled: a reply copied
+ * out in that order is the Catalog, which `prepare` refuses
+ * (`inCatalogOrder`), whereas a copied shuffled list would be a random
+ * order no check could tell from a ranking.
  */
 function candidateChecklist(idByCode: ReadonlyMap<string, string>): string {
   const codes = [...idByCode.keys()].sort((a, b) => codeIndex(a) - codeIndex(b));
   return (
-    `Rank all ${codes.length} candidates, best first, in your order, not this list's: ` +
-    `${codes.join(", ")}. ` +
+    `Rank all ${codes.length} candidates: ${codes.join(", ")}. ` +
     `Then line ${codes.length + 1}, the last: ${BRIEF_ROW}.`
   );
 }

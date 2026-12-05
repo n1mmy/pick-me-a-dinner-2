@@ -11,14 +11,8 @@ falls under the ranked-share bar and is refused.** The code replaces the
 number everywhere the snapshot named one — candidates, Log and Rejection rows,
 the candidate checklist — and both prompts call it the Option's code.
 
-A model can still write the Catalog as a ranking another way: valid codes,
-copied in the checklist's code order rather than its own (qwen4-35b, two
-days in twenty on prompt v22, under a right brief). Letters can't catch
-that, so **the app refuses a Prepared ranking of ten or more rows whose
-codes run in Catalog order** (`inCatalogOrder` in `lib/prepared-note.ts`)
-and keeps the last good note; a shorter list is let through, since a real
-ranking of a few Options can fall in that order. The backtest's
-`catalogOrder` flag is the same function and still scores such a day.
+Letter codes don't stop a model copying the codes in checklist order; the
+app refuses that shape (`inCatalogOrder` in `lib/prepared-note.ts`).
 
 ## Considered options
 

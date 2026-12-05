@@ -389,16 +389,6 @@ describe("buildPreparedSystemPrompt", () => {
     expect(prompt).toContain("Every candidate must appear exactly once");
   });
 
-  it("asks for the rows in its own rank order, the checklist only a check that none is left out", () => {
-    // v23: qwen4-35b ranked while thinking, then wrote its rows in the
-    // checklist's code order, ticking each code off as it went.
-    expect(prompt).toContain(
-      "The list is in code order, not a ranking: write your rows in your own order, best first, " +
-        "and use the list only to check that none is left out",
-    );
-    expect(prompt).not.toContain("Tick each code off");
-  });
-
   it("names the code positively, with no mention of rank positions or numbers", () => {
     // Steering by prohibition ("never its position in your ranking") kept
     // the idea of a position in view; the v14 wording says only where the
@@ -575,8 +565,7 @@ describe("createPreparedNoteClient().prepare", () => {
     expect(userMessage.startsWith(JSON.stringify(leanSnapshot(snapshot)))).toBe(true);
     expect(
       userMessage.endsWith(
-        `Rank all 3 candidates, best first, in your order, not this list's: A, E, AB. ` +
-          `Then line 4, the last: ${BRIEF_ROW}.`,
+        `Rank all 3 candidates: A, E, AB. Then line 4, the last: ${BRIEF_ROW}.`,
       ),
     ).toBe(true);
   });
