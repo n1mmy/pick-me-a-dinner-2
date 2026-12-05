@@ -280,6 +280,32 @@ DeepSeek's or GLM's thinking. Hits are hit@3/5/10 out of 20.
   mean rank, at about the edge of one run's noise: the deep misses moved
   (`2026-10-10` #2 → #21, `2026-10-16` #13 → #31). ~10.3k tokens and ~2
   minutes a day at ~85 tok/s; the server held its speed for all 20.
+- `prepared-v23-qwen4-35b-low-run2` — a repeat of it: 9/10/13, mean /
+  median rank 7.2 / 5, 57/100 never-eaten slots, catalog-order days 0.
+  The two v23 runs (`backtest-spread.ts`): 9.5 / 11.0 / 13.5, mean rank
+  6.7 (6.2–7.2), same #1 on 7 of 20 days, tau 0.45. Both sit below the
+  one v22 run at every hit level and on mean rank, by more than they
+  differ from each other; both put `2026-10-10` (#2 under v22) at #20–21
+  and `2026-10-11` (#4) at #15.
+- `prepared-v22-qwen4-35b-low-run2` — a repeat of the v22 run, from the
+  code before v23 (`c12b797`): 11/12/16, mean / median rank 5.4 / 2,
+  46/100 never-eaten slots, catalog-order days 0 (the first run had 2).
+  The v22 pair: 11.0 / 12.5 / 16.0, mean rank 5.2 (5.0–5.4), same #1 on 8
+  of 20, tau 0.44; the v23 pair: 9.5 / 11.0 / 13.5, 6.7 (6.2–7.2). The
+  ranges do not overlap at hit@3, hit@10 or mean rank, so v23's wording
+  costs ranking; `2026-10-10` is #2 and #4 under v22, #20 and #21 under
+  v23. Under v22 the catalog-order slip came on 2 of 40 days.
+- `prepared-v22-qwen4-35b-low-run3` and `prepared-v23-qwen4-35b-low-run3`
+  — a third run of each (2026-12-05, ~89 tok/s throughout): v22 11/14/14,
+  mean / median rank 5.8 / 2, too-soon days 3, catalog-order days 0; v23
+  9/9/11, 8.3 / 8, too-soon days 2, catalog-order days 0. The three of
+  each (`backtest-spread.ts`): v22 11.0 / 13.0 / 15.3, mean rank 5.4
+  (5.0–5.8), same #1 on 8 of 20, tau 0.45; v23 9.3 / 10.3 / 12.7, 7.2
+  (6.2–8.3), same #1 on 7, tau 0.41. The ranges stay apart at hit@3
+  (11–11 against 9–10) and mean rank, and touch at hit@5 (12) and hit@10
+  (14): v23's wording costs about two hits at each level and two places of
+  mean rank. Taking the two catalog-order days out of every run widens the
+  gap. Under v22 the slip came on 2 of 60 days.
 - `.part1.log` / `.part2.log` — a run made in two halves, the second with
   `--resume`.
 
